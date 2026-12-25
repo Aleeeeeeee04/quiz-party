@@ -19,11 +19,11 @@ function host(){let h='';const f=S.phase;
 if(f==='lobby')h=`<h1>Tabellone Party</h1><div id="qr"></div><p>Inquadra il QR. Partita <b>${code}</b></p><p>${S.players.length}/6 giocatori, una persona per squadra, servono almeno 2 squadre</p>${pods()}<button id="go" ${teams().length<2?'disabled':''}>Si comincia</button>`;
 if(f==='cats')h=`<h2>Ogni squadra sceglie ${S.need||3} argomenti dal telefono</h2>${teams().map(t=>`<h3 style="color:${COL[t]}">Squadra ${t+1} (${S.picks[t].length}/${S.need||3}): ${S.picks[t].join(' · ')||'…'}</h3>`).join('')}${pods()}`;
 if(f==='pick')h=`<h2>Sceglie la squadra ${S.chooser+1}</h2>${board()}${pods()}`;
-if(['answer','buzz','reveal'].includes(f))h=`<p>${S.label}</p><h2>${esc(S.q)}</h2>${bar()}<h3>${f==='buzz'?'Prenotatevi! 15 secondi':f==='answer'?'Risponde la squadra '+(S.turn+1):'Risposta: '+esc(S.right)}</h3>${S.typed?`<p>Ha scritto: «${esc(S.typed)}»</p>`:''}${f==='reveal'?btn('Avanti',{do:'next'},0,''):''}${pods()}`;
+if(['answer','buzz','reveal','read'].includes(f))h=`<p>${S.label}</p><div class="qbox"><h2>${esc(S.q)}</h2></div>${bar()}<h3>${f==='read'?'Leggete la domanda…':f==='buzz'?'Prenotatevi! 15 secondi':f==='answer'?'Risponde la squadra '+(S.turn+1):'Risposta: '+esc(S.right)}</h3>${S.typed?`<p>Ha scritto: «${esc(S.typed)}»</p>`:''}${f==='reveal'?btn('Avanti',{do:'next'},0,''):''}${pods()}`;
 if(f==='end'){const m=Math.max(...teams().map(t=>S.score[t]));h=`<h1>🏆 Vince la squadra ${teams().filter(t=>S.score[t]===m).map(t=>t+1).join(' e ')}</h1>${pods()}<button onclick="location.reload()">Nuova partita</button>`}
 app.innerHTML=h;
 if(f==='lobby'){new QRCode(document.getElementById('qr'),{text:location.origin+location.pathname+'?p='+code,width:220,height:220});document.getElementById('go').onclick=()=>{ac=new AudioContext;S.need=teams().length>4?1:2;S.phase='cats';sync()}}}
-function ask(c,i,team){const [q,right,...wrong]=Q[c][i].split('|');S.used.push(c+i);Object.assign(S,{phase:'buzz',q,right,opts:[right,...wrong].sort(()=>Math.random()-.5),value:VAL[i],label:c+', '+VAL[i]+' punti',turn:null,tried:[],mode:null,typed:'',steal:null});clock(15,reveal);sync()}
+function ask(c,i,team){const [q,right,...wrong]=Q[c][i].split('|');S.used.push(c+i);Object.assign(S,{phase:'read',q,right,opts:[right,...wrong].sort(()=>Math.random()-.5),value:VAL[i],label:c+', '+VAL[i]+' punti',turn:null,tried:[],mode:null,typed:'',steal:null});clock(3,()=>{S.phase='buzz';clock(15,reveal);sync()});sync()}
 function miss(){beep(150);S.score[S.turn]-=S.value*(S.mode==='so'?2:1);if(S.mode==='so'){S.steal={team:S.turn,text:S.typed}}S.mode=null;S.turn=null;
 if(teams().every(t=>S.tried.includes(t)))return reveal();S.phase='buzz';clock(15,reveal);sync()}
 function reveal(){stop();S.phase='reveal';sync()}
@@ -50,7 +50,7 @@ else if(!p)h=f!=='lobby'?'<h2>Partita già iniziata</h2>':`<h1>Entra</h1><input 
 else{const t=p.team,mine=t===S.turn;h=`<p style="color:${COL[t]}">${esc(p.emoji+' '+p.name)}, squadra ${t+1}: ${S.score[t]} punti</p>`;
 if(f==='cats')h+=`<h2>Scegliete ${S.need||3} argomenti (${S.picks[t].length}/${S.need||3})</h2><p>${S.picks[t].join(' · ')}</p>`+(S.picks[t].length>=(S.need||3)?'<h2>Scelti! Aspettate gli altri</h2>':Object.keys(BANK).map(c=>btn(c,{do:'cat',c},S.picks.flat().includes(c))).join(''));
 else if(f==='pick')h+=t===S.chooser?'<h2>Scegliete voi</h2>'+board(true):'<h2>Sta scegliendo un’altra squadra</h2>';
-else if(f==='buzz')h=S.tried.includes(t)?'<h2>Avete già risposto, ora tocca agli altri</h2>':btn('PRENOTATI',{do:'buzz'},0,'buzzbig');
+else if(f==='read')h='<h2>Leggete la domanda sulla TV…</h2>';else if(f==='buzz')h=S.tried.includes(t)?'<h2>Avete già risposto, ora tocca agli altri</h2>':btn('PRENOTATI',{do:'buzz'},0,'buzzbig');
 else if(f==='answer'&&mine)h+=`<h3>${esc(S.q)}</h3>`+(!S.mode?btn('Risposta multipla',{do:'mode',v:'multi'})+btn('La so! (punti doppi)',{do:'mode',v:'so'}):S.mode==='multi'?S.opts.map(o=>btn(esc(o),{do:'ans',v:o})).join(''):'<input id="a" placeholder="Scrivi la risposta" autocomplete="off"><button class="w" id="ok">Invia</button>');
 else h+='<h2>Guardate la TV</h2>';
 if(S.steal&&S.steal.text&&S.steal.team!==t&&['buzz','answer','reveal'].includes(f))h+=`<p>La squadra ${S.steal.team+1} ha scritto «${esc(S.steal.text)}». Era giusta?</p>`+btn('Vale',{do:'vale'})}
