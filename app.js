@@ -28,7 +28,7 @@ function ask(c,i,team){const [q,right,...wrong]=Q[c][i].split('|');S.used.push(c
 function miss(wrong){beep(150);if(wrong&&S.mode==='multi')S.elim.push(wrong);S.score[S.turn]-=S.value*(S.mode==='so'?2:1);const wasSo=S.mode==='so';if(wasSo)S.steal={team:S.turn,text:S.typed};S.mode=null;S.turn=null;S.votes={};
 if(wasSo&&S.typed&&teams().some(t=>!S.tried.includes(t))){S.phase='vale';clock(15,decideVale);return sync()}
 if(teams().every(t=>S.tried.includes(t)))return reveal();S.phase='buzz';clock(15,reveal);sync()}
-function decideVale(){const others=teams().filter(t=>t!==S.steal.team);if(others.every(t=>S.votes[t]==='vale')){S.turn=S.steal.team;S.score[S.turn]+=S.value*2;S.mode='so';S.steal=null;return win()}S.steal=null;if(teams().every(t=>S.tried.includes(t)))return reveal();S.phase='buzz';clock(15,reveal);sync()}
+function decideVale(){const others=teams().filter(t=>t!==S.steal.team);if(others.every(t=>S.votes[t]==='vale')){S.turn=S.steal.team;S.chooser=S.turn;S.score[S.turn]+=S.value*4;S.steal=null;beep(880);return reveal()}S.steal=null;if(teams().every(t=>S.tried.includes(t)))return reveal();S.phase='buzz';clock(15,reveal);sync()}
 function reveal(){stop();S.phase='reveal';sync()}
 function win(){beep(880);S.score[S.turn]+=S.value*(S.mode==='so'?2:1);S.chooser=S.turn;reveal()}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'').replace(/^(il|la|lo|l|nei|i|le)(?=.{4})/,'');
@@ -41,7 +41,7 @@ else if(m.do==='cat'&&f==='cats'){if(S.picks.flat().includes(m.c)||S.picks[t].le
 else if(m.do==='q'&&f==='pick'&&t===S.chooser&&!S.used.includes(m.c+m.i))return ask(m.c,m.i,t);
 else if(m.do==='buzz'&&f==='buzz'&&!S.tried.includes(t)){beep(520);S.turn=t;S.tried.push(t);S.phase='answer';S.typed='';clock(20,miss)}
 else if(m.do==='mode'&&f==='answer'&&t===S.turn&&!S.mode)S.mode=m.v;
-else if(m.do==='ans'&&f==='answer'&&t===S.turn&&S.mode){if(S.mode==='so'){S.typed=String(m.v).slice(0,60);return close(S.typed,S.right)?win():miss()}return m.v===S.right?win():miss(m.v)}
+else if(m.do==='ans'&&f==='answer'&&t===S.turn&&S.mode){if(S.mode==='so'){S.typed=String(m.v).slice(0,60);return norm(S.typed)===norm(S.right)?win():miss()}return m.v===S.right?win():miss(m.v)}
 else if(m.do==='vale'&&f==='vale'&&S.steal&&t!==S.steal.team){S.votes[t]=m.v;if(teams().filter(x=>x!==S.steal.team).every(x=>S.votes[x]))return decideVale()}
 sync()}
 
@@ -49,7 +49,7 @@ sync()}
 let me={team:0,emoji:'🦊'},got=false;
 function play(){const p=S.players.find(x=>x.id===id),f=S.phase;let h='';
 if(!got)h='<h2>Collegamento alla TV…</h2>';
-else if(!p)h=f!=='lobby'?'<h2>Partita già iniziata</h2>':`<h1>Entra</h1><input id="n" maxlength="14" placeholder="Il tuo nome"><input id="tn" maxlength="18" placeholder="Nome della squadra"><select id="e">${[...'🦊🐸🐙🦄🐼🦁👽🤖🍕🔥👑💀'].map(e=>`<option>${e}</option>`).join('')}</select><div>${[0,1,2,3,4,5].map(t=>`<button class="w" style="background:${COL[t]}" data-t="${t}" ${S.players.filter(x=>x.team===t).length>0?'disabled':''}>Squadra ${t+1}${S.players.filter(x=>x.team===t).length?' · '+esc(S.players.find(x=>x.team===t).name):''}</button>`).join('')}</div>`;
+else if(!p)h=f!=='lobby'?'<h2>Partita già iniziata</h2>':`<h1 class="logo">Entra</h1><div class="entry"><input id="n" maxlength="14" placeholder="Il tuo nome"><input id="tn" maxlength="18" placeholder="Nome della squadra"><p>Scegli il tuo avatar</p><div class="avatars">${[...'🦊🐸🐙🦄🐼🦁👽🤖🍕🔥👑💀🐯🐵🦉🐺'].map(e=>`<button type="button" class="av ${me.emoji===e?'sel':''}" data-e="${e}">${e}</button>`).join('')}</div><div class="teams">${[0,1,2,3,4,5].map(t=>`<button class="w teambtn" style="background:${COL[t]}" data-t="${t}" ${S.players.filter(x=>x.team===t).length>0?'disabled':''}>Squadra ${t+1}${S.players.filter(x=>x.team===t).length?' · '+esc(S.players.find(x=>x.team===t).name):''}</button>`).join('')}</div></div>`;
 else{const t=p.team,mine=t===S.turn;h=`<p style="color:${COL[t]}">${esc(p.emoji+' '+p.name)}, ${esc(tname(t))}: ${S.score[t]} punti</p>`;
 if(f==='cats')h+=`<h2>Scegliete ${S.need||3} argomenti (${S.picks[t].length}/${S.need||3})</h2><p>${S.picks[t].join(' · ')}</p>`+(S.picks[t].length>=(S.need||3)?'<h2>Scelti! Aspettate gli altri</h2>':Object.keys(BANK).map(c=>btn(c,{do:'cat',c},S.picks.flat().includes(c))).join(''));
 else if(f==='pick')h+=t===S.chooser?'<h2>Scegliete voi</h2>'+board(true):'<h2>Sta scegliendo un’altra squadra</h2>';
@@ -59,8 +59,8 @@ else if(f==='vale')h+=S.steal&&t===S.steal.team?'<h2>Gli altri stanno votando…
 else h+='<h2>Guardate la TV</h2>';
 }
 const key=h;if(key===last)return;last=key;app.innerHTML=h+bar();
-app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const n=document.getElementById('n').value.trim();if(n)send('a',{id,do:'join',name:n,emoji:document.getElementById('e').value,team:+b.dataset.t,tname:document.getElementById('tn').value.trim()})});
+app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{me.emoji=b.dataset.e;last='';play()});app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const n=document.getElementById('n').value.trim();if(n)send('a',{id,do:'join',name:n,emoji:me.emoji,team:+b.dataset.t,tname:document.getElementById('tn').value.trim()})});
 const ok=document.getElementById('ok');if(ok)ok.onclick=()=>send('a',{id,do:'ans',v:document.getElementById('a').value})}
 app.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=JSON.parse(b.dataset.m);phone?send('a',{...m,id}):act(m)};
-if(phone){app.className='phone';play();ch.on('presence',{event:'sync'},()=>{});ch.on('broadcast',{event:'s'},({payload})=>{got=true;S=payload;S.end=S.left?Date.now()+S.left:0;const typing=document.getElementById('n')||document.getElementById('a');const v=typing&&[typing.id,typing.value];play();if(v&&document.getElementById(v[0]))document.getElementById(v[0]).value=v[1]}).subscribe(async s=>{if(s==='SUBSCRIBED'){await ch.track({id});send('a',{do:'hello'})}})}
+if(phone){app.className='phone';play();ch.on('presence',{event:'sync'},()=>{});ch.on('broadcast',{event:'s'},({payload})=>{got=true;S=payload;S.end=S.left?Date.now()+S.left:0;const vals=['n','tn','a'].map(i=>document.getElementById(i)).filter(Boolean).map(e=>[e.id,e.value]);play();for(const [i,v] of vals)if(document.getElementById(i))document.getElementById(i).value=v}).subscribe(async s=>{if(s==='SUBSCRIBED'){await ch.track({id});send('a',{do:'hello'})}})}
 else{host();let discTimer;ch.on('presence',{event:'sync'},()=>{const online=new Set(Object.keys(ch.presenceState()));let changed=false;for(const p of S.players){const on=online.has(p.id);if(p.online!==on){p.online=on;changed=true}}if(changed)sync();clearTimeout(discTimer);if(S.phase!=='lobby'&&S.phase!=='end'&&S.players.length===2&&S.players.some(p=>p.online===false)){discTimer=setTimeout(()=>{if(S.players.length===2&&S.players.some(p=>p.online===false)){const w=S.players.find(p=>p.online!==false);S.winner=w.team;S.phase='end';sync()}},8000)}});ch.on('broadcast',{event:'a'},({payload})=>payload.do==='hello'?sync():payload.id&&act(payload)).subscribe(async s=>{if(s==='SUBSCRIBED')await ch.track({host:true})})}
