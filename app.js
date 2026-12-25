@@ -22,7 +22,7 @@ if(f==='pick')h=`<h2>Sceglie la squadra ${S.chooser+1}</h2>${board()}${pods()}`;
 if(['answer','buzz','reveal'].includes(f))h=`<p>${S.label}</p><h2>${esc(S.q)}</h2>${bar()}<h3>${f==='buzz'?'Prenotatevi! 15 secondi':f==='answer'?'Risponde la squadra '+(S.turn+1):'Risposta: '+esc(S.right)}</h3>${S.typed?`<p>Ha scritto: «${esc(S.typed)}»</p>`:''}${f==='reveal'?btn('Avanti',{do:'next'},0,''):''}${pods()}`;
 if(f==='end'){const m=Math.max(...teams().map(t=>S.score[t]));h=`<h1>🏆 Vince la squadra ${teams().filter(t=>S.score[t]===m).map(t=>t+1).join(' e ')}</h1>${pods()}<button onclick="location.reload()">Nuova partita</button>`}
 app.innerHTML=h;
-if(f==='lobby'){new QRCode(document.getElementById('qr'),{text:location.origin+location.pathname+'?p='+code,width:220,height:220});document.getElementById('go').onclick=()=>{ac=new AudioContext;S.need=Math.min(3,Math.floor(12/teams().length));S.phase='cats';sync()}}}
+if(f==='lobby'){new QRCode(document.getElementById('qr'),{text:location.origin+location.pathname+'?p='+code,width:220,height:220});document.getElementById('go').onclick=()=>{ac=new AudioContext;S.need=teams().length>4?1:2;S.phase='cats';sync()}}}
 function ask(c,i,team){const [q,right,...wrong]=Q[c][i].split('|');S.used.push(c+i);Object.assign(S,{phase:'buzz',q,right,opts:[right,...wrong].sort(()=>Math.random()-.5),value:VAL[i],label:c+', '+VAL[i]+' punti',turn:null,tried:[],mode:null,typed:'',steal:null});clock(15,reveal);sync()}
 function miss(){beep(150);S.score[S.turn]-=S.value*(S.mode==='so'?2:1);if(S.mode==='so'){S.steal={team:S.turn,text:S.typed}}S.mode=null;S.turn=null;
 if(teams().every(t=>S.tried.includes(t)))return reveal();S.phase='buzz';clock(15,reveal);sync()}
