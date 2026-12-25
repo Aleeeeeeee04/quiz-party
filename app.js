@@ -4,8 +4,8 @@ const btn=(label,msg,off,cls='w')=>`<button class="${cls}" ${off?'disabled':''} 
 const ch=supabase.createClient(CFG.url,CFG.key).channel('quiz-'+code,{config:{broadcast:{self:false}}});
 const send=(event,payload)=>ch.send({type:'broadcast',event,payload});
 let id;try{id=localStorage.qid||(localStorage.qid=Math.random().toString(36).slice(2))}catch{id=Math.random().toString(36).slice(2)}
-let S={phase:'lobby',players:[],score:[0,0,0],picks:[null,null,null],used:[]},Q,timer,ac,last;
-const teams=()=>[0,1,2].filter(t=>S.players.some(p=>p.team===t));
+let S={phase:'lobby',players:[],score:[0,0,0],picks:[[],[],[]],used:[]},Q,timer,ac,last;
+const VAL=[100,200,300,400,1000];const teams=()=>[0,1,2].filter(t=>S.players.some(p=>p.team===t));
 const bar=()=>S.end?`<div class="bar" style="animation-duration:${S.secs}s;animation-delay:-${Math.max(0,S.secs-(S.end-Date.now())/1000)}s"></div>`:'';
 function beep(f){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}
 function clock(s,fn){clearTimeout(timer);S.secs=s;S.end=Date.now()+s*1000;timer=setTimeout(fn,s*1000)}
@@ -13,18 +13,18 @@ function stop(){clearTimeout(timer);S.end=0}
 function sync(){send('s',{...S,right:S.phase==='reveal'?S.right:'',left:S.end?S.end-Date.now():0});host()}
 
 /* HOST: unica fonte di verità. Le risposte giuste non arrivano mai ai telefoni prima della soluzione */
-const pods=()=>`<div class="row">${teams().map(t=>`<div class="pod ${S.turn===t?'on':''}" style="--c:${COL[t]}">${S.players.filter(p=>p.team===t).map(p=>esc(p.emoji+' '+p.name)).join('<br>')}<b>${S.score[t]}</b></div>`).join('')}</div>`;
-const board=click=>`<div class="row">${S.cats.map(c=>`<div class="col"><h3>${c}</h3>${[0,1,2,3,4].map(i=>click?btn((i+1)*100,{do:'q',c,i},S.used.includes(c+i)):`<div>${S.used.includes(c+i)?'·':(i+1)*100}</div>`).join('')}</div>`).join('')}</div>`;
+const pods=()=>`<div class="row">${teams().map(t=>`<div class="pod ${S.turn===t?'on':''}" style="--c:${COL[t]}"><div class="podteam">Squadra ${t+1}</div>${S.players.filter(p=>p.team===t).map(p=>esc(p.emoji+' '+p.name)).join('<br>')}<b>${S.score[t]}</b></div>`).join('')}</div>`;
+const board=click=>`<div class="row">${S.cats.map(c=>`<div class="col"><h3>${c}</h3>${[0,1,2,3,4].map(i=>click?btn(VAL[i],{do:'q',c,i},S.used.includes(c+i)):`<div class="cell">${S.used.includes(c+i)?'·':VAL[i]}</div>`).join('')}</div>`).join('')}</div>`;
 function host(){let h='';const f=S.phase;
 if(f==='lobby')h=`<h1>Tabellone Party</h1><div id="qr"></div><p>Inquadra il QR. Partita <b>${code}</b></p><p>${S.players.length}/6 giocatori, servono almeno 2 squadre</p>${pods()}<button id="go" ${teams().length<2?'disabled':''}>Si comincia</button>`;
-if(f==='cats')h=`<h2>Ogni squadra sceglie un argomento dal telefono</h2>${teams().map(t=>`<h3 style="color:${COL[t]}">Squadra ${t+1}: ${S.picks[t]||'…'}</h3>`).join('')}${pods()}`;
+if(f==='cats')h=`<h2>Ogni squadra sceglie 3 argomenti dal telefono</h2>${teams().map(t=>`<h3 style="color:${COL[t]}">Squadra ${t+1} (${S.picks[t].length}/3): ${S.picks[t].join(' · ')||'…'}</h3>`).join('')}${pods()}`;
 if(f==='pick')h=`<h2>Sceglie la squadra ${S.chooser+1}</h2>${board()}${pods()}`;
 if(['answer','buzz','reveal'].includes(f))h=`<p>${S.label}</p><h2>${esc(S.q)}</h2>${bar()}<h3>${f==='buzz'?'Prenotatevi! 15 secondi':f==='answer'?'Risponde la squadra '+(S.turn+1):'Risposta: '+esc(S.right)}</h3>${S.typed?`<p>Ha scritto: «${esc(S.typed)}»</p>`:''}${f==='reveal'?btn('Avanti',{do:'next'},0,''):''}${pods()}`;
 if(f==='end'){const m=Math.max(...teams().map(t=>S.score[t]));h=`<h1>🏆 Vince la squadra ${teams().filter(t=>S.score[t]===m).map(t=>t+1).join(' e ')}</h1>${pods()}<button onclick="location.reload()">Nuova partita</button>`}
 app.innerHTML=h;
 if(f==='lobby'){new QRCode(document.getElementById('qr'),{text:location.origin+location.pathname+'?p='+code,width:220,height:220});document.getElementById('go').onclick=()=>{ac=new AudioContext;S.phase='cats';sync()}}}
-function ask(c,i,team){const [q,right,...wrong]=Q[c][i].split('|');S.used.push(c+i);Object.assign(S,{phase:'buzz',q,right,opts:[right,...wrong].sort(()=>Math.random()-.5),value:(i+1)*100,label:c+', '+(i+1)*100+' punti',turn:null,tried:[],mode:null,typed:'',steal:null});clock(15,reveal);sync()}
-function miss(){beep(150);if(S.mode==='so'){S.score[S.turn]-=S.value;S.steal={team:S.turn,text:S.typed}}S.mode=null;S.turn=null;
+function ask(c,i,team){const [q,right,...wrong]=Q[c][i].split('|');S.used.push(c+i);Object.assign(S,{phase:'buzz',q,right,opts:[right,...wrong].sort(()=>Math.random()-.5),value:VAL[i],label:c+', '+VAL[i]+' punti',turn:null,tried:[],mode:null,typed:'',steal:null});clock(15,reveal);sync()}
+function miss(){beep(150);S.score[S.turn]-=S.value*(S.mode==='so'?2:1);if(S.mode==='so'){S.steal={team:S.turn,text:S.typed}}S.mode=null;S.turn=null;
 if(teams().every(t=>S.tried.includes(t)))return reveal();S.phase='buzz';clock(15,reveal);sync()}
 function reveal(){stop();S.phase='reveal';sync()}
 function win(){beep(880);S.score[S.turn]+=S.value*(S.mode==='so'?2:1);S.chooser=S.turn;reveal()}
@@ -34,12 +34,12 @@ function act(m){const p=S.players.find(p=>p.id===m.id),t=p?p.team:null,f=S.phase
 if(m.do==='join'){if(!p&&f==='lobby'&&[0,1,2].includes(m.team)&&S.players.filter(x=>x.team===m.team).length<2&&m.name)S.players.push({id:m.id,name:m.name.slice(0,14),emoji:m.emoji,team:m.team})}
 else if(m.do==='next'&&!m.id){if(f!=='reveal')return;if(S.used.length>=S.cats.length*5){S.phase='end'}else S.phase='pick';S.turn=null;S.steal=null}
 else if(!p)return;
-else if(m.do==='cat'&&f==='cats'){if(S.picks.includes(m.c))return;S.picks[t]=m.c;if(teams().every(x=>S.picks[x])){S.cats=teams().map(x=>S.picks[x]);Q={};for(const c of S.cats){const idx=BANK[c].map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,5).sort((a,b)=>a-b);Q[c]=idx.map(i=>BANK[c][i])}S.chooser=rnd(teams());return ask(rnd(S.cats),Math.random()*5|0,S.chooser)}}
+else if(m.do==='cat'&&f==='cats'){if(S.picks.flat().includes(m.c)||S.picks[t].length>=3)return;S.picks[t].push(m.c);if(teams().every(x=>S.picks[x].length>=3)){S.cats=teams().flatMap(x=>S.picks[x]);Q={};for(const c of S.cats){const idx=BANK[c].map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,5).sort((a,b)=>a-b);Q[c]=idx.map(i=>BANK[c][i])}S.chooser=rnd(teams());S.phase='pick'}}
 else if(m.do==='q'&&f==='pick'&&t===S.chooser&&!S.used.includes(m.c+m.i))return ask(m.c,m.i,t);
 else if(m.do==='buzz'&&f==='buzz'&&!S.tried.includes(t)){beep(520);S.turn=t;S.tried.push(t);S.phase='answer';S.typed='';clock(20,miss)}
 else if(m.do==='mode'&&f==='answer'&&t===S.turn&&!S.mode)S.mode=m.v;
 else if(m.do==='ans'&&f==='answer'&&t===S.turn&&S.mode){if(S.mode==='so'){S.typed=String(m.v).slice(0,60);return close(S.typed,S.right)?win():miss()}return m.v===S.right?win():miss()}
-else if(m.do==='vale'&&S.steal&&(f==='buzz'||f==='reveal'||f==='answer')&&t!==S.steal.team){S.turn=S.steal.team;S.score[S.turn]+=S.value;S.mode='so';S.steal=null;return win()}
+else if(m.do==='vale'&&S.steal&&(f==='buzz'||f==='reveal'||f==='answer')&&t!==S.steal.team){S.turn=S.steal.team;S.score[S.turn]+=S.value*2;S.mode='so';S.steal=null;return win()}
 sync()}
 
 /* TELEFONO */
@@ -48,7 +48,7 @@ function play(){const p=S.players.find(x=>x.id===id),f=S.phase;let h='';
 if(!got)h='<h2>Collegamento alla TV…</h2>';
 else if(!p)h=f!=='lobby'?'<h2>Partita già iniziata</h2>':`<h1>Entra</h1><input id="n" maxlength="14" placeholder="Il tuo nome"><select id="e">${[...'🦊🐸🐙🦄🐼🦁👽🤖🍕🔥👑💀'].map(e=>`<option>${e}</option>`).join('')}</select><div>${[0,1,2].map(t=>`<button class="w" style="background:${COL[t]}" data-t="${t}" ${S.players.filter(x=>x.team===t).length>1?'disabled':''}>Squadra ${t+1} (${S.players.filter(x=>x.team===t).length}/2)</button>`).join('')}</div>`;
 else{const t=p.team,mine=t===S.turn;h=`<p style="color:${COL[t]}">${esc(p.emoji+' '+p.name)}, squadra ${t+1}: ${S.score[t]} punti</p>`;
-if(f==='cats')h+=S.picks[t]?`<h2>Avete scelto ${S.picks[t]}</h2>`:Object.keys(BANK).map(c=>btn(c,{do:'cat',c},S.picks.includes(c))).join('');
+if(f==='cats')h+=`<h2>Scegliete 3 argomenti (${S.picks[t].length}/3)</h2><p>${S.picks[t].join(' · ')}</p>`+(S.picks[t].length>=3?'<h2>Scelti! Aspettate gli altri</h2>':Object.keys(BANK).map(c=>btn(c,{do:'cat',c},S.picks.flat().includes(c))).join(''));
 else if(f==='pick')h+=t===S.chooser?'<h2>Scegliete voi</h2>'+board(true):'<h2>Sta scegliendo un’altra squadra</h2>';
 else if(f==='buzz')h=S.tried.includes(t)?'<h2>Avete già risposto, ora tocca agli altri</h2>':btn('PRENOTATI',{do:'buzz'},0,'buzzbig');
 else if(f==='answer'&&mine)h+=`<h3>${esc(S.q)}</h3>`+(!S.mode?btn('Risposta multipla',{do:'mode',v:'multi'})+btn('La so! (punti doppi)',{do:'mode',v:'so'}):S.mode==='multi'?S.opts.map(o=>btn(esc(o),{do:'ans',v:o})).join(''):'<input id="a" placeholder="Scrivi la risposta" autocomplete="off"><button class="w" id="ok">Invia</button>');
