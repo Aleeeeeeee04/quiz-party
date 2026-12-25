@@ -2,11 +2,10 @@ const app=document.getElementById('app'),P=new URLSearchParams(location.search),
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),COL=['#ff5d73','#3ddcff','#8cff66','#ffd23f','#c792ff','#ff9f43'],rnd=a=>a[Math.random()*a.length|0];
 const btn=(label,msg,off,cls='w')=>`<button class="${cls}" ${off?'disabled':''} data-m='${esc(JSON.stringify(msg))}'>${label}</button>`;
 let id0;try{id0=localStorage.qid||(localStorage.qid=Math.random().toString(36).slice(2))}catch{id0=Math.random().toString(36).slice(2)}
-const sb=supabase.createClient(CFG.url,CFG.key);sb.realtime.setAuth(CFG.key);let ch,status='connessione…';
-const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
-function connect(onmsg){if(ch)sb.removeChannel(ch);ch=sb.channel('quiz-'+code,{config:{private:false,broadcast:{self:false,ack:true}}});
-ch.on('broadcast',{event:phone?'s':'a'},({payload})=>onmsg(payload));
-ch.subscribe((st,err)=>{status=st+(err?': '+err.message:'');console.log('canale',status);if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')setTimeout(()=>connect(onmsg),2000);else if(st==='SUBSCRIBED'&&!phone)sync()})}
+const sb=supabase.createClient(CFG.url,CFG.key);let status='collegato';
+const send=(event,payload)=>{if(event==='s')sb.from('quiz_state').upsert({code,data:payload}).then(()=>{});else sb.from('quiz_actions').insert({code,data:payload}).then(()=>{})};
+function connect(onmsg){if(phone){setInterval(async()=>{const{data}=await sb.from('quiz_state').select('data').eq('code',code).maybeSingle();if(data)onmsg(data.data)},600)}
+else{let lastId=0;setInterval(async()=>{const{data}=await sb.from('quiz_actions').select('id,data').eq('code',code).gt('id',lastId).order('id');if(data)for(const r of data){lastId=r.id;onmsg(r.data)}},400);sync()}}
 let id=id0;
 let S={phase:'lobby',players:[],score:[0,0,0,0,0,0],picks:[[],[],[],[],[],[]],used:[],settings:{time:15,neg:true,rows:5}},Q,timer,ac,last;
 const VAL=[100,200,300,400,1000];const tname=t=>{const p=S.players.find(x=>x.team===t);return p&&p.tname?p.tname:'Squadra '+(t+1)};const teams=()=>[0,1,2,3,4,5].filter(t=>S.players.some(p=>p.team===t));
