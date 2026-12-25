@@ -1,1 +1,1 @@
-window.CFG={url:'https://pmratlvdfguesfamwwil.supabase.co',key:'sb_publishable_cpGjvR02QX3-7cfJFWZgLw_Ln-XuFzJ'};
+window.CFG={url:'https://pmratlvdfguesfamwwil.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtcmF0bHZkZmd1ZXNmYW13d2lsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDUzNjQsImV4cCI6MjExMzc4MTM2NH0.L91ByF3XwN19d23GvKB4LA77Owt-3ryZilQofVoAedk'};
