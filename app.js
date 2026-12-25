@@ -2,9 +2,9 @@ const app=document.getElementById('app'),P=new URLSearchParams(location.search),
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),COL=['#ff5d73','#3ddcff','#8cff66','#ffd23f','#c792ff','#ff9f43'],rnd=a=>a[Math.random()*a.length|0];
 const btn=(label,msg,off,cls='w')=>`<button class="${cls}" ${off?'disabled':''} data-m='${esc(JSON.stringify(msg))}'>${label}</button>`;
 let id0;try{id0=localStorage.qid||(localStorage.qid=Math.random().toString(36).slice(2))}catch{id0=Math.random().toString(36).slice(2)}
-const sb=supabase.createClient(CFG.url,CFG.key);let ch,status='connessione…';
+const sb=supabase.createClient(CFG.url,CFG.key);sb.realtime.setAuth(CFG.key);let ch,status='connessione…';
 const send=(event,payload)=>ch&&ch.send({type:'broadcast',event,payload});
-function connect(onmsg){if(ch)sb.removeChannel(ch);ch=sb.channel('quiz-'+code,{config:{broadcast:{self:false,ack:true}}});
+function connect(onmsg){if(ch)sb.removeChannel(ch);ch=sb.channel('quiz-'+code,{config:{private:false,broadcast:{self:false,ack:true}}});
 ch.on('broadcast',{event:phone?'s':'a'},({payload})=>onmsg(payload));
 ch.subscribe((st,err)=>{status=st+(err?': '+err.message:'');console.log('canale',status);if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')setTimeout(()=>connect(onmsg),2000);else if(st==='SUBSCRIBED'&&!phone)sync()})}
 let id=id0;
